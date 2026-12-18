@@ -111,4 +111,14 @@ final class CoreTests: XCTestCase {
         b.profiles = ["1": hexString(sample)] // F5 bytes under key 1
         XCTAssertThrowsError(try b.decodedProfiles())
     }
+
+    func testMacKeyCodes() {
+        XCTAssertEqual(MacKeyCodes.hidUsage(forKeyCode: 0x08), 0x06) // C
+        XCTAssertEqual(MacKeyCodes.hidUsage(forKeyCode: 0x00), 0x04) // A
+        XCTAssertEqual(MacKeyCodes.hidUsage(forKeyCode: 0x1D), 0x27) // 0
+        XCTAssertEqual(MacKeyCodes.hidUsage(forKeyCode: 0x30), 0x2B) // Tab
+        XCTAssertEqual(MacKeyCodes.hidUsage(forKeyCode: 0x7B), 0x50) // Left arrow
+        XCTAssertEqual(MacKeyCodes.hidUsage(forKeyCode: 0x7A), 0x3A) // F1
+        XCTAssertNil(MacKeyCodes.hidUsage(forKeyCode: 0x37)) // Command alone
+    }
 }

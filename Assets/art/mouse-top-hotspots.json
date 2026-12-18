@@ -1,0 +1,17 @@
+{
+  "image": "mouse-top.webp",
+  "imageSize": { "width": 586, "height": 1185 },
+  "orientation": "top-down, front (cable) at top; image left = mouse left side",
+  "coordinateSpace": "normalized 0..1, origin top-left, x right, y down; point = center of button face",
+  "hotspots": {
+    "left":   { "x": 0.295, "y": 0.320 },
+    "right":  { "x": 0.703, "y": 0.320 },
+    "middle": { "x": 0.498, "y": 0.248 },
+    "G4":     { "x": 0.118, "y": 0.467 },
+    "G5":     { "x": 0.101, "y": 0.366 },
+    "G6":     { "x": 0.879, "y": 0.468 },
+    "G7":     { "x": 0.897, "y": 0.366 },
+    "G8":     { "x": 0.499, "y": 0.461 },
+    "G9":     { "x": 0.499, "y": 0.382 }
+  }
+}

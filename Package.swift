@@ -6,6 +6,7 @@ let package = Package(
     platforms: [.macOS(.v13)],
     products: [
         .executable(name: "g300s", targets: ["g300s"]),
+        .executable(name: "G300sApp", targets: ["G300sApp"]),
     ],
     targets: [
         // Pure protocol logic (no device access) so it can be unit tested.
@@ -18,6 +19,12 @@ let package = Package(
         ),
         // CLI.
         .executableTarget(name: "g300s", dependencies: ["G300sCore", "G300sHID"]),
+        // SwiftUI app (bundled by scripts/build-app.sh).
+        .executableTarget(
+            name: "G300sApp",
+            dependencies: ["G300sCore", "G300sHID"],
+            linkerSettings: [.linkedFramework("AppKit"), .linkedFramework("SwiftUI")]
+        ),
         .testTarget(name: "G300sCoreTests", dependencies: ["G300sCore"]),
     ]
 )
