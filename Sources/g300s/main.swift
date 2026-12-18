@@ -2,6 +2,7 @@
 
 import Foundation
 import G300sCore
+import G300sHID
 
 let usage = """
 g300s — Logitech G300s 內建記憶體設定工具
@@ -29,13 +30,6 @@ struct CLIError: Error, CustomStringConvertible {
 
 func stderrPrint(_ s: String) {
     FileHandle.standardError.write((s + "\n").data(using: .utf8)!)
-}
-
-func timestamp(forFilename: Bool) -> String {
-    let f = DateFormatter()
-    f.locale = Locale(identifier: "en_US_POSIX")
-    f.dateFormat = forFilename ? "yyyyMMdd-HHmmss" : "yyyy-MM-dd'T'HH:mm:ssXXX"
-    return f.string(from: Date())
 }
 
 // MARK: - Output
@@ -114,17 +108,11 @@ func jsonRead(device: String, status: StatusReport, profiles: [Profile]) throws 
 // MARK: - Backups and writing
 
 func saveBackup(_ dev: G300sDevice, profiles: [Profile], status: StatusReport?, to url: URL) throws {
-    let b = BackupFile(created: timestamp(forFilename: false), device: dev.productName,
-                       status: status?.raw, profiles: profiles)
-    try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-    try b.encoded().write(to: url)
+    try Backups.save(productName: dev.productName, profiles: profiles, status: status, to: url)
 }
 
 func autoBackup(_ dev: G300sDevice, profiles: [Profile], status: StatusReport?) throws -> URL {
-    let dir = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".g300s-backups")
-    let url = dir.appendingPathComponent("\(timestamp(forFilename: true)).json")
-    try saveBackup(dev, profiles: profiles, status: status, to: url)
-    return url
+    try Backups.autoBackup(productName: dev.productName, profiles: profiles, status: status)
 }
 
 func printDiff(old: Profile, new: Profile) {
@@ -148,18 +136,15 @@ func printDiff(old: Profile, new: Profile) {
 func writeAndVerify(_ dev: G300sDevice, changes: [(old: Profile, new: Profile)]) throws -> Bool {
     var ok = true
     for (_, new) in changes {
-        try validateForWrite(new)
         print("寫入設定檔 \(new.number)…")
-        try dev.setFeature(new.raw)
-        Thread.sleep(forTimeInterval: 0.5)
-        let back = try dev.readProfile(new.number)
-        if back == new {
+        let r = try dev.writeAndVerify(new)
+        if r.ok {
             print("  ✓ 讀回一致")
         } else {
             ok = false
-            print("  ✗ 讀回不一致！差異位置：\(back.diffOffsets(new))")
+            print("  ✗ 讀回不一致！差異位置：\(r.mismatchOffsets)")
             print("    預期：" + hexString(new.raw, separator: " "))
-            print("    讀回：" + hexString(back.raw, separator: " "))
+            print("    讀回：" + hexString(r.readBack.raw, separator: " "))
         }
     }
     return ok
@@ -307,9 +292,7 @@ func cmdRestore(_ args: Args) throws {
 func cmdSwitch(_ args: Args) throws {
     let n = try parseProfileNumber(args.positional.first)
     let dev = try G300sDevice.find()
-    try dev.setFeature(G300s.switchProfileReport(n))
-    Thread.sleep(forTimeInterval: 0.2)
-    let s = try dev.readStatus()
+    let s = try dev.switchProfile(n)
     print(describeStatus(s))
     if s.activeProfile != n {
         throw CLIError("切換後 F0 顯示的設定檔不是 \(n)，請以滑鼠燈號確認。")

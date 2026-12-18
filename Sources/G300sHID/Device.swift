@@ -7,17 +7,19 @@ import IOKit
 import IOKit.hid
 import G300sCore
 
-let kReturnNotPermitted = Int32(bitPattern: 0xE00002E2)
-let kReturnExclusiveAccess = Int32(bitPattern: 0xE00002C5)
-let kReturnNotPrivileged = Int32(bitPattern: 0xE00002C1)
+public let kReturnNotPermitted = Int32(bitPattern: 0xE00002E2)
+public let kReturnExclusiveAccess = Int32(bitPattern: 0xE00002C5)
+public let kReturnNotPrivileged = Int32(bitPattern: 0xE00002C1)
 
-enum DeviceError: Error, CustomStringConvertible {
+public enum DeviceError: Error, CustomStringConvertible, LocalizedError {
     case notFound(String)
     case notPermitted
     case exclusive
     case io(String, IOReturn)
 
-    var description: String {
+    public var errorDescription: String? { description }
+
+    public var description: String {
         switch self {
         case .notFound(let s): return s
         case .notPermitted:
@@ -25,8 +27,8 @@ enum DeviceError: Error, CustomStringConvertible {
             無法開啟滑鼠（IOHIDDeviceOpen 回傳 0xE00002E2 kIOReturnNotPermitted）。
             macOS 需要「輸入監控」權限才能存取鍵盤／滑鼠類 HID 裝置：
               1. 打開「系統設定 → 隱私權與安全性 → 輸入監控（Input Monitoring）」
-              2. 按「+」加入你正在用的終端機 App（Terminal、iTerm2、Ghostty、VS Code…），並把開關打開
-              3. 完全結束（⌘Q）該終端機 App 再重新打開，然後重跑指令
+              2. 按「+」加入你正在用的終端機 App（Terminal、iTerm2、Ghostty、VS Code…）或「G300s 設定」App，並把開關打開
+              3. 完全結束（⌘Q）該 App 再重新打開，然後重試
             Cannot open device: grant Input Monitoring to your terminal app and restart it.
             """
         case .exclusive:
@@ -41,12 +43,12 @@ enum DeviceError: Error, CustomStringConvertible {
     }
 }
 
-final class G300sDevice {
-    let device: IOHIDDevice
-    let manager: IOHIDManager
-    private(set) var isOpen = false
+public final class G300sDevice {
+    public let device: IOHIDDevice
+    public let manager: IOHIDManager
+    public private(set) var isOpen = false
 
-    var productName: String {
+    public var productName: String {
         (IOHIDDeviceGetProperty(device, kIOHIDProductKey as CFString) as? String) ?? "G300s"
     }
 
@@ -57,12 +59,12 @@ final class G300sDevice {
 
     deinit { close() }
 
-    static func intProp(_ d: IOHIDDevice, _ key: String) -> Int? {
+    public static func intProp(_ d: IOHIDDevice, _ key: String) -> Int? {
         IOHIDDeviceGetProperty(d, key as CFString) as? Int
     }
 
     /// Does this interface expose the vendor collection 0xFF80 alongside keyboard 1/6?
-    static func isConfigInterface(_ d: IOHIDDevice) -> Bool {
+    public static func isConfigInterface(_ d: IOHIDDevice) -> Bool {
         var pairs: [(Int, Int)] = []
         if let arr = IOHIDDeviceGetProperty(d, kIOHIDDeviceUsagePairsKey as CFString) as? [[String: Any]] {
             for p in arr {
@@ -78,7 +80,7 @@ final class G300sDevice {
         return featureSize >= G300s.profileReportLength && (hasVendor || hasKeyboard)
     }
 
-    static func find() throws -> G300sDevice {
+    public static func find() throws -> G300sDevice {
         let mgr = IOHIDManagerCreate(kCFAllocatorDefault, IOOptionBits(kIOHIDOptionsTypeNone))
         let match: [String: Any] = [
             kIOHIDVendorIDKey: G300s.vendorID,
@@ -95,7 +97,7 @@ final class G300sDevice {
         return G300sDevice(manager: mgr, device: dev)
     }
 
-    func open() throws {
+    public func open() throws {
         if isOpen { return }
         let r = IOHIDDeviceOpen(device, IOOptionBits(kIOHIDOptionsTypeNone))
         if r == kIOReturnSuccess { isOpen = true; return }
@@ -108,7 +110,7 @@ final class G300sDevice {
         throw DeviceError.io("IOHIDDeviceOpen", r)
     }
 
-    func close() {
+    public func close() {
         if isOpen {
             IOHIDDeviceClose(device, IOOptionBits(kIOHIDOptionsTypeNone))
             isOpen = false
@@ -116,7 +118,7 @@ final class G300sDevice {
     }
 
     /// GET_REPORT(Feature). Returns bytes with the report ID at index 0.
-    func getFeature(_ id: UInt8, length: Int) throws -> [UInt8] {
+    public func getFeature(_ id: UInt8, length: Int) throws -> [UInt8] {
         try open()
         var buf = [UInt8](repeating: 0, count: length)
         buf[0] = id
@@ -137,7 +139,7 @@ final class G300sDevice {
     }
 
     /// SET_REPORT(Feature). `data` must start with the report ID.
-    func setFeature(_ data: [UInt8]) throws {
+    public func setFeature(_ data: [UInt8]) throws {
         try open()
         precondition(!data.isEmpty)
         let id = data[0]
@@ -150,15 +152,15 @@ final class G300sDevice {
         }
     }
 
-    func readProfile(_ n: Int) throws -> Profile {
+    public func readProfile(_ n: Int) throws -> Profile {
         try Profile(raw: try getFeature(G300s.reportID(forProfile: n), length: G300s.profileReportLength))
     }
 
-    func readAllProfiles() throws -> [Profile] {
+    public func readAllProfiles() throws -> [Profile] {
         try (1...G300s.profileCount).map(readProfile)
     }
 
-    func readStatus() throws -> StatusReport {
+    public func readStatus() throws -> StatusReport {
         StatusReport(raw: try getFeature(G300s.statusReportID, length: G300s.statusReportLength))
     }
 }
