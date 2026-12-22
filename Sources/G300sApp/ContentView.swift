@@ -145,12 +145,14 @@ struct EditorView: View {
             .labelsHidden()
             .onChange(of: model.selectedProfile) { _ in model.stopRecording() }
 
-            ProfileSummary(profile: model.edited[model.selectedProfile - 1])
+            if let current = model.edited.indices.contains(model.selectedProfile - 1) ? model.edited[model.selectedProfile - 1] : nil {
+            ProfileSummary(profile: current)
 
-            if !model.edited[model.selectedProfile - 1].hasPlainLeftClick {
+            if !current.hasPlainLeftClick {
                 Label("這個設定檔現在沒有任何按鍵是「左鍵」。為了避免寫入後滑鼠無法點擊，必須至少留一顆按鍵設成左鍵才能套用。",
                       systemImage: "exclamationmark.octagon.fill")
                     .foregroundStyle(.red)
+            }
             }
 
             HStack(alignment: .top, spacing: 16) {

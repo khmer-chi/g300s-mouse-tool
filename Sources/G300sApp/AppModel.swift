@@ -68,7 +68,7 @@ final class AppModel: ObservableObject {
         }
     }
 
-    func refresh() async {
+    func refresh(resetEdits: Bool = false) async {
         guard !busy else { return }
         busy = true
         defer { busy = false }
@@ -80,7 +80,7 @@ final class AppModel: ObservableObject {
             connection = .connected(snap.productName)
             status = snap.status
             // Keep the user's edits if the mouse still holds what they were based on.
-            if snap.profiles != original || edited.count != snap.profiles.count {
+            if resetEdits || snap.profiles != original || edited.count != snap.profiles.count {
                 edited = snap.profiles
             }
             original = snap.profiles
@@ -100,12 +100,17 @@ final class AppModel: ObservableObject {
 
     // MARK: Editing
 
+    // Views can render while profiles are being reloaded or after a read error, so never index blindly.
+    private static let emptyBinding = ButtonBinding(code: 0, modifier: 0, key: 0)
+
     func binding(profile n: Int, button i: Int) -> ButtonBinding {
-        edited[n - 1].button(i)
+        guard edited.indices.contains(n - 1) else { return Self.emptyBinding }
+        return edited[n - 1].button(i)
     }
 
     func originalBinding(profile n: Int, button i: Int) -> ButtonBinding {
-        original[n - 1].button(i)
+        guard original.indices.contains(n - 1) else { return Self.emptyBinding }
+        return original[n - 1].button(i)
     }
 
     func set(profile n: Int, button i: Int, to b: ButtonBinding) {
@@ -114,18 +119,18 @@ final class AppModel: ObservableObject {
     }
 
     func isChanged(profile n: Int, button i: Int) -> Bool {
-        guard original.indices.contains(n - 1) else { return false }
+        guard original.indices.contains(n - 1), edited.indices.contains(n - 1) else { return false }
         return original[n - 1].button(i) != edited[n - 1].button(i)
     }
 
     /// True when bytes outside the button area differ (only after loading a backup).
     func settingsChanged(profile n: Int) -> Bool {
-        guard original.indices.contains(n - 1) else { return false }
+        guard original.indices.contains(n - 1), edited.indices.contains(n - 1) else { return false }
         return original[n - 1].diffOffsets(edited[n - 1]).contains { $0 < G300s.buttonBase }
     }
 
     func profileHasChanges(_ n: Int) -> Bool {
-        original.indices.contains(n - 1) && original[n - 1] != edited[n - 1]
+        original.indices.contains(n - 1) && edited.indices.contains(n - 1) && original[n - 1] != edited[n - 1]
     }
 
     var changedProfiles: [Profile] {
@@ -188,8 +193,8 @@ final class AppModel: ObservableObject {
             let bad = results.filter { !$0.ok }
             let names = results.map { "設定檔 \($0.expected.number)" }.joined(separator: "、")
             // Reload so the UI shows exactly what the mouse holds now.
-            original = []
-            await refresh()
+            // Don't clear `original` first: views would read an empty array mid-refresh and crash.
+            await refresh(resetEdits: true)
             if bad.isEmpty {
                 banner = Banner(kind: .success, text: "已寫入 \(names)，讀回內容一致。寫入前的備份：\(backup.path)")
             } else {
