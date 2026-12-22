@@ -1,3 +1,9 @@
+Configure the Logitech G300 / G300s on macOS without Logitech software. Settings are written to the mouse's onboard memory. 在 macOS 上設定羅技 G300／G300s，不需要羅技軟體。
+
+**v1.1.0**: English + 繁體中文 interface (follows your system language). 介面支援英文與繁體中文，跟著系統語言切換。
+
+---
+
 在 macOS 上設定 Logitech G300 / G300s 滑鼠按鍵，不需要 Logitech 軟體。設定直接寫進滑鼠的內建記憶體，之後換電腦、拔插都有效，不用常駐程式。
 
 ## 下載與安裝
