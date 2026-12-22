@@ -22,7 +22,8 @@ scripts/build-app.sh "$VERSION"
 APP="build/G300s Config.app"
 ZIP="build/G300s-Config-$VERSION.zip"
 
-if ! codesign -dv "$APP" 2>&1 | grep -q "Authority=Developer ID Application"; then
+SIGN_INFO=$(codesign -dv --verbose=2 "$APP" 2>&1)
+if [[ "$SIGN_INFO" != *"Authority=Developer ID Application"* ]]; then
   echo "App 沒有用 Developer ID 簽章，無法公證。" >&2; exit 1
 fi
 
