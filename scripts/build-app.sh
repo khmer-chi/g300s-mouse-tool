@@ -72,8 +72,24 @@ plutil -lint "$APP/Contents/Info.plist" >/dev/null
 printf '"CFBundleDisplayName" = "%s";\n"CFBundleName" = "%s";\n' "$DISPLAY_NAME" "$DISPLAY_NAME" \
   > "$APP/Contents/Resources/zh-Hant.lproj/InfoPlist.strings"
 
-echo "==> ad-hoc codesign"
-codesign -s - --force --deep "$APP"
+# Signing identity: a stable identity keeps the Input Monitoring permission across rebuilds
+# (ad-hoc signatures change every build, so macOS treats each build as a new app).
+#   SIGN_IDENTITY="Developer ID Application: ..." scripts/build-app.sh   use a specific identity
+#   SIGN_IDENTITY=- scripts/build-app.sh                                force ad-hoc
+# Default: the first "Developer ID Application" identity in the keychain, else ad-hoc.
+if [ -z "${SIGN_IDENTITY:-}" ]; then
+  SIGN_IDENTITY=$(security find-identity -v -p codesigning 2>/dev/null \
+    | sed -n 's/.*"\(Developer ID Application: [^"]*\)".*/\1/p' | head -n1)
+  SIGN_IDENTITY=${SIGN_IDENTITY:--}
+fi
+if [ "$SIGN_IDENTITY" = "-" ]; then
+  echo "==> ad-hoc codesign (no Developer ID found; permission resets on every rebuild)"
+  codesign -s - --force --deep "$APP"
+else
+  echo "==> codesign with: $SIGN_IDENTITY"
+  # Hardened runtime + secure timestamp so the same build can be notarized for release.
+  codesign -s "$SIGN_IDENTITY" --force --deep --options runtime --timestamp "$APP"
+fi
 codesign --verify --deep --strict "$APP"
 
 ZIP="$BUILD_DIR/G300s-Config-$VERSION.zip"
