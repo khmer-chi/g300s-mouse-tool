@@ -11,11 +11,13 @@ Logitech 已經不再為 macOS 提供 G300s 的設定軟體。這個專案提供
 
 目前版本可以改**按鍵**；LED、回報率、DPI 只會讀出顯示，寫入時原樣保留。
 
-![G300s 設定 App 畫面](docs/screenshot.png)
+![G300s 設定 App 畫面](docs/screenshot-zh.png)
 
 ## App：G300s 設定
 
 需要 macOS 13 以上（Apple Silicon 與 Intel 皆可）。
+
+介面有繁體中文和英文，跟著系統語言切換：偏好語言是中文就顯示繁體中文，其他語言顯示英文。命令列工具 `g300s` 也一樣，另外會優先看 `LANG`／`LC_ALL`。
 
 ### 下載
 

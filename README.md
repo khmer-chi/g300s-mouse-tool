@@ -16,7 +16,7 @@ Settings are stored on the mouse itself, so they keep working after you unplug i
 - Supports Logitech G300 and G300s (USB `046d:c246`; both use the same protocol).
 - Uses only IOKit (`IOHIDManager`): no kext, no hidapi, no `sudo`. The mouse keeps working normally while the app is open.
 
-> **Note:** the app's interface is currently in Traditional Chinese only. The steps below give the Chinese label next to each English description. The CLI help text is also Chinese, but the commands and action names are plain English (`g300s set --button G4 --action key:cmd+c`).
+The app and the CLI are in English and Traditional Chinese, following your macOS language (Chinese for any Chinese preference, English otherwise). The CLI also respects `LANG` / `LC_ALL`. Command and action names are always English (`g300s set --button G4 --action key:cmd+c`).
 
 ## Download
 
@@ -28,17 +28,17 @@ Settings are stored on the mouse itself, so they keep working after you unplug i
 
 The G300s exposes its configuration channel on the same USB interface as its built-in "keyboard" (that's how the side buttons send shortcuts), so macOS requires **Input Monitoring** permission to talk to it. The app does not record or log your input.
 
-1. On first launch the app shows a prompt. Click **Open System Settings** (打開系統設定). It opens **Privacy & Security → Input Monitoring**.
+1. On first launch the app shows a prompt. Click **Open System Settings**. It opens **Privacy & Security → Input Monitoring**.
 2. Turn on **G300s Config** (if it isn't listed, click **+** and add the app).
-3. Back in the app, click **Refresh** (重新整理). If the mouse still isn't detected, quit the app (⌘Q) and open it again.
+3. Back in the app, click **Refresh**. If the mouse still isn't detected, quit the app (⌘Q) and open it again.
 
 ## Using the app
 
-- Tabs at the top switch between the mouse's 3 profiles (設定檔 1/2/3). The one marked 使用中 is the profile the mouse is using now. LED color, report rate and DPI levels are shown read-only.
-- Each button has a menu. Available actions: left / right / middle click, back / forward, mouse buttons 6–9, DPI up / down / cycle / shift / default, profile cycle, disabled, or a **keyboard shortcut** (鍵盤快捷鍵…). For shortcuts, toggle ⌃ ⌥ ⇧ ⌘ and pick a key, or click **Record** (錄製) and press the combination.
+- Tabs at the top switch between the mouse's 3 profiles. The one marked **Active** is the profile the mouse is using now. LED color, report rate and DPI levels are shown read-only.
+- Each button has a menu. Available actions: left / right / middle click, back / forward, mouse buttons 6–9, DPI up / down / cycle / shift / default, profile cycle, disabled, or a **keyboard shortcut**. For shortcuts, toggle ⌃ ⌥ ⇧ ⌘ and pick a key, or click **Record** and press the combination.
 - Click a button label on the mouse picture to select that row. Changed buttons are highlighted in orange with the original value shown.
-- **Apply to mouse** (套用到滑鼠): backs up the current settings to `~/.g300s-backups/`, writes, reads back and verifies. The app refuses to write a profile that has no left-click button, so you can't lock yourself out.
-- **Revert** (還原變更), **Export backup…** (匯出備份…), **Restore from backup…** (從備份還原…), **Switch to this profile** (切換到此設定檔).
+- **Apply to Mouse**: backs up the current settings to `~/.g300s-backups/`, writes, reads back and verifies. The app refuses to write a profile that has no left-click button, so you can't lock yourself out.
+- **Revert Changes**, **Export Backup…**, **Restore from Backup…**, **Switch to This Profile**.
 
 Which physical button is which:
 
