@@ -155,16 +155,16 @@ final class AppModel: ObservableObject {
         var lines: [String] = []
         for new in changedProfiles {
             let old = original[new.number - 1]
-            lines.append("設定檔 \(new.number)：")
+            lines.append(L10n.tr("confirm.profile", L10n.tr("profile.name", new.number)))
             for i in 0..<G300s.buttonCount where old.button(i) != new.button(i) {
-                lines.append("  \(ButtonInfo.titles[i])：\(KeyNames.describe(old.button(i))) → \(KeyNames.describe(new.button(i)))")
+                lines.append(L10n.tr("confirm.change", ButtonInfo.titles[i], KeyNames.describe(old.button(i)), KeyNames.describe(new.button(i))))
             }
             if settingsChanged(profile: new.number) {
-                lines.append("  LED／回報率／DPI 也會改成備份裡的值")
+                lines.append(L10n.tr("confirm.settingsToo"))
             }
         }
         lines.append("")
-        lines.append("寫入前會先自動備份目前內容到 ~/.g300s-backups。")
+        lines.append(L10n.tr("confirm.backupNote"))
         return lines.joined(separator: "\n")
     }
 
@@ -176,12 +176,12 @@ final class AppModel: ObservableObject {
         guard !targets.isEmpty, guardViolations.isEmpty, !busy else { return }
         let expectedCurrent = original
         busy = true
-        banner = Banner(kind: .info, text: "寫入中…")
+        banner = Banner(kind: .info, text: L10n.tr("banner.writing"))
         do {
             let (backup, results) = try await onDevice { dev -> (URL, [WriteResult]) in
                 let snap = try dev.readSnapshot()
                 guard snap.profiles == expectedCurrent else {
-                    throw G300sError.invalid("滑鼠內容在你編輯之後有變動，為了安全沒有寫入。請按「重新整理」後再設定一次。")
+                    throw G300sError.invalid(L10n.tr("banner.changedSinceEdit"))
                 }
                 for p in targets { try validateForWrite(p) }
                 let url = try Backups.autoBackup(productName: snap.productName, profiles: snap.profiles, status: snap.status)
@@ -191,20 +191,22 @@ final class AppModel: ObservableObject {
             }
             busy = false
             let bad = results.filter { !$0.ok }
-            let names = results.map { "設定檔 \($0.expected.number)" }.joined(separator: "、")
+            let names = L10n.list(results.map { L10n.tr("profile.name", $0.expected.number) })
             // Reload so the UI shows exactly what the mouse holds now.
             // Don't clear `original` first: views would read an empty array mid-refresh and crash.
             await refresh(resetEdits: true)
             if bad.isEmpty {
-                banner = Banner(kind: .success, text: "已寫入 \(names)，讀回內容一致。寫入前的備份：\(backup.path)")
+                banner = Banner(kind: .success, text: L10n.tr("banner.written", names, backup.path))
             } else {
-                let which = bad.map { "設定檔 \($0.expected.number)（差異位置 \($0.mismatchOffsets)）" }.joined(separator: "、")
-                banner = Banner(kind: .error, text: "寫入後讀回不一致：\(which)。畫面已顯示滑鼠目前的實際內容。可用「從備份載入…」選 \(backup.path) 還原。")
+                let which = L10n.list(bad.map {
+                    L10n.tr("banner.mismatchItem", L10n.tr("profile.name", $0.expected.number), "\($0.mismatchOffsets)")
+                })
+                banner = Banner(kind: .error, text: L10n.tr("banner.mismatch", which, backup.path))
             }
         } catch {
             busy = false
             if error is DeviceError { handle(error) }
-            banner = Banner(kind: .error, text: "沒有寫入完成：\(error)")
+            banner = Banner(kind: .error, text: L10n.tr("banner.writeFailed", "\(error)"))
         }
     }
 
@@ -217,14 +219,14 @@ final class AppModel: ObservableObject {
             status = s
             busy = false
             if s.activeProfile == n {
-                banner = Banner(kind: .success, text: "已切換到設定檔 \(n)。")
+                banner = Banner(kind: .success, text: L10n.tr("banner.switched", L10n.tr("profile.name", n)))
             } else {
-                banner = Banner(kind: .warning, text: "已送出切換指令，但滑鼠回報的設定檔不是 \(n)，請看滑鼠燈號確認。")
+                banner = Banner(kind: .warning, text: L10n.tr("banner.switchUnconfirmed", "\(n)"))
             }
         } catch {
             busy = false
             handle(error)
-            banner = Banner(kind: .error, text: "切換失敗：\(error)")
+            banner = Banner(kind: .error, text: L10n.tr("banner.switchFailed", "\(error)"))
         }
     }
 
@@ -232,7 +234,7 @@ final class AppModel: ObservableObject {
 
     func exportBackup() async {
         let panel = NSSavePanel()
-        panel.title = "匯出備份"
+        panel.title = L10n.tr("panel.exportTitle")
         panel.nameFieldStringValue = "g300s-backup-\(Backups.timestamp(forFilename: true)).json"
         panel.allowedContentTypes = [.json]
         guard panel.runModal() == .OK, let url = panel.url else { return }
@@ -241,18 +243,18 @@ final class AppModel: ObservableObject {
                 let snap = try dev.readSnapshot()
                 try Backups.save(productName: snap.productName, profiles: snap.profiles, status: snap.status, to: url)
             }
-            banner = Banner(kind: .success, text: "已把滑鼠目前的 3 個設定檔備份到 \(url.path)")
+            banner = Banner(kind: .success, text: L10n.tr("banner.exported", url.path))
         } catch {
             if error is DeviceError { handle(error) }
-            banner = Banner(kind: .error, text: "備份失敗：\(error)")
+            banner = Banner(kind: .error, text: L10n.tr("banner.exportFailed", "\(error)"))
         }
     }
 
     /// Loads a backup into the editor. Nothing is written until the user applies.
     func loadBackup() {
         let panel = NSOpenPanel()
-        panel.title = "從備份還原"
-        panel.message = "選擇備份檔。載入後會先顯示差異，按「套用到滑鼠」才會寫入。"
+        panel.title = L10n.tr("panel.restoreTitle")
+        panel.message = L10n.tr("panel.restoreMessage")
         panel.allowedContentTypes = [.json]
         panel.directoryURL = Backups.defaultDirectory
         panel.allowsMultipleSelection = false
@@ -260,18 +262,18 @@ final class AppModel: ObservableObject {
         do {
             let backup = try BackupFile.decode(try Data(contentsOf: url))
             let profiles = try backup.decodedProfiles()
-            guard !profiles.isEmpty else { throw G300sError.invalid("備份檔裡沒有設定檔") }
+            guard !profiles.isEmpty else { throw G300sError.invalid(L10n.tr("backup.empty")) }
             stopRecording()
             for p in profiles where edited.indices.contains(p.number - 1) {
                 edited[p.number - 1] = p
             }
             if hasChanges {
-                banner = Banner(kind: .info, text: "已載入備份（\(backup.created)）。有變動的按鍵已標示，確認後按「套用到滑鼠」才會寫入。")
+                banner = Banner(kind: .info, text: L10n.tr("banner.backupLoaded", backup.created))
             } else {
-                banner = Banner(kind: .info, text: "備份內容與滑鼠目前設定相同，不用寫入。")
+                banner = Banner(kind: .info, text: L10n.tr("banner.backupSame"))
             }
         } catch {
-            banner = Banner(kind: .error, text: "無法讀取備份檔：\(error)")
+            banner = Banner(kind: .error, text: L10n.tr("banner.backupUnreadable", "\(error)"))
         }
     }
 

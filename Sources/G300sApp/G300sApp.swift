@@ -1,7 +1,8 @@
-// G300s 設定：SwiftUI app for the Logitech G300s onboard memory.
+// G300s Config (G300s 設定): SwiftUI app for the Logitech G300s onboard memory.
 
 import AppKit
 import SwiftUI
+import G300sCore
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -19,7 +20,7 @@ struct G300sConfigApp: App {
     @StateObject private var model = AppModel()
 
     var body: some Scene {
-        Window("G300s 設定", id: "main") {
+        Window(L10n.tr("app.name"), id: "main") {
             ContentView()
                 .environmentObject(model)
                 .frame(minWidth: 960, minHeight: 640)

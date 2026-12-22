@@ -22,23 +22,10 @@ public enum DeviceError: Error, CustomStringConvertible, LocalizedError {
     public var description: String {
         switch self {
         case .notFound(let s): return s
-        case .notPermitted:
-            return """
-            無法開啟滑鼠（IOHIDDeviceOpen 回傳 0xE00002E2 kIOReturnNotPermitted）。
-            macOS 需要「輸入監控」權限才能存取鍵盤／滑鼠類 HID 裝置：
-              1. 打開「系統設定 → 隱私權與安全性 → 輸入監控（Input Monitoring）」
-              2. 按「+」加入你正在用的終端機 App（Terminal、iTerm2、Ghostty、VS Code…）或「G300s 設定」App，並把開關打開
-              3. 完全結束（⌘Q）該 App 再重新打開，然後重試
-            Cannot open device: grant Input Monitoring to your terminal app and restart it.
-            """
-        case .exclusive:
-            return """
-            裝置被其他程式獨佔（0xE00002C5 kIOReturnExclusiveAccess）。
-            常見原因是 Karabiner-Elements 對這隻滑鼠開了 Modify events：
-            請到 Karabiner 的 Devices 分頁暫時取消勾選 G300s 後再試。
-            """
+        case .notPermitted: return L10n.tr("device.notPermitted")
+        case .exclusive: return L10n.tr("device.exclusive")
         case .io(let what, let r):
-            return String(format: "%@ 失敗：IOReturn 0x%08x", what, UInt32(bitPattern: r))
+            return L10n.tr("device.ioFailed", what, UInt32(bitPattern: r))
         }
     }
 }
@@ -89,10 +76,10 @@ public final class G300sDevice {
         IOHIDManagerSetDeviceMatching(mgr, match as CFDictionary)
         let set = (IOHIDManagerCopyDevices(mgr) as? Set<IOHIDDevice>) ?? []
         if set.isEmpty {
-            throw DeviceError.notFound("找不到 Logitech G300s（USB 046d:c246）。請確認滑鼠已接上。")
+            throw DeviceError.notFound(L10n.tr("device.notFound"))
         }
         guard let dev = set.first(where: isConfigInterface) else {
-            throw DeviceError.notFound("找到 G300s，但沒有找到含 35-byte feature report 的設定介面（usage 1/6 + 0xFF80）。")
+            throw DeviceError.notFound(L10n.tr("device.noConfigInterface"))
         }
         return G300sDevice(manager: mgr, device: dev)
     }

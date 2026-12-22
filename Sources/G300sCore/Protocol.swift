@@ -196,24 +196,24 @@ public struct ButtonBinding: Equatable {
         var s: String
         switch c {
         case 0:
-            if modifier == 0 && key == 0 { s = "停用 (disabled)" }
-            else { s = "鍵盤 " + Self.comboDisplay(modifier: modifier, key: key) }
-        case 1: s = "左鍵"
-        case 2: s = "右鍵"
-        case 3: s = "中鍵"
-        case 4: s = "上一頁 (滑鼠鍵 4)"
-        case 5: s = "下一頁 (滑鼠鍵 5)"
-        case 6...9: s = "滑鼠鍵 \(c)"
-        case 0x0A: s = "DPI 上調"
-        case 0x0B: s = "DPI 下調"
-        case 0x0C: s = "DPI 循環"
-        case 0x0D: s = "切換設定檔"
-        case 0x0E: s = "DPI Shift (按住)"
-        case 0x0F: s = "回到預設 DPI"
+            if modifier == 0 && key == 0 { s = L10n.tr("action.disabled") }
+            else { s = L10n.tr("action.keyboardCombo", Self.comboDisplay(modifier: modifier, key: key)) }
+        case 1: s = L10n.tr("action.left")
+        case 2: s = L10n.tr("action.right")
+        case 3: s = L10n.tr("action.middle")
+        case 4: s = L10n.tr("action.back")
+        case 5: s = L10n.tr("action.forward")
+        case 6...9: s = L10n.tr("action.button", Int(c))
+        case 0x0A: s = L10n.tr("action.dpiUp")
+        case 0x0B: s = L10n.tr("action.dpiDown")
+        case 0x0C: s = L10n.tr("action.dpiCycle")
+        case 0x0D: s = L10n.tr("action.profileCycle")
+        case 0x0E: s = L10n.tr("action.dpiShift")
+        case 0x0F: s = L10n.tr("action.dpiDefault")
         default: s = "?"
         }
         if c != 0 && modifier != 0 { s = Self.comboDisplay(modifier: modifier, key: 0) + " + " + s }
-        if code & 0xF0 != 0 { s += String(format: " [code 高位 0x%02x 未知]", code & 0xF0) }
+        if code & 0xF0 != 0 { s += L10n.tr("action.unknownHighBits", code & 0xF0) }
         return s
     }
 

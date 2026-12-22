@@ -19,22 +19,21 @@ struct ContentView: View {
                         ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
                 case .loading:
-                    ProgressView("讀取中…").frame(maxWidth: .infinity, maxHeight: .infinity)
+                    ProgressView(L10n.tr("status.loading")).frame(maxWidth: .infinity, maxHeight: .infinity)
                 case .noPermission:
                     PermissionView()
                 case .notFound(let msg):
-                    MessageView(symbol: "computermouse", title: "找不到滑鼠", text: msg + "\n接上後按「重新整理」。")
+                    MessageView(symbol: "computermouse", title: L10n.tr("notFound.title"), text: msg + "\n" + L10n.tr("notFound.hint"))
                 case .exclusive:
-                    MessageView(symbol: "lock", title: "滑鼠被其他程式獨佔",
-                                text: "常見原因是 Karabiner-Elements 對這隻滑鼠開了 Modify events。請到 Karabiner 的 Devices 分頁暫時取消勾選 G300s，再按「重新整理」。")
+                    MessageView(symbol: "lock", title: L10n.tr("status.exclusive"), text: L10n.tr("exclusive.text"))
                 case .error(let msg):
-                    MessageView(symbol: "exclamationmark.triangle", title: "讀取失敗", text: msg)
+                    MessageView(symbol: "exclamationmark.triangle", title: L10n.tr("status.readFailed"), text: msg)
                 }
             }
         }
-        .alert("寫入滑鼠？", isPresented: $confirmApply) {
-            Button("寫入") { Task { await model.apply() } }
-            Button("取消", role: .cancel) {}
+        .alert(L10n.tr("confirm.title"), isPresented: $confirmApply) {
+            Button(L10n.tr("confirm.write")) { Task { await model.apply() } }
+            Button(L10n.tr("common.cancel"), role: .cancel) {}
         } message: {
             Text(model.changeSummary())
         }
@@ -53,12 +52,12 @@ struct StatusBar: View {
 
     private var info: (String, Color, String) {
         switch model.connection {
-        case .loading: return ("hourglass", .secondary, "讀取中…")
-        case .connected(let name): return ("checkmark.circle.fill", .green, "已連線：\(name)")
-        case .notFound: return ("xmark.circle.fill", .secondary, "找不到 G300s")
-        case .noPermission: return ("hand.raised.fill", .orange, "需要「輸入監控」權限")
-        case .exclusive: return ("lock.fill", .orange, "滑鼠被其他程式獨佔")
-        case .error: return ("exclamationmark.triangle.fill", .red, "讀取失敗")
+        case .loading: return ("hourglass", .secondary, L10n.tr("status.loading"))
+        case .connected(let name): return ("checkmark.circle.fill", .green, L10n.tr("status.connected", name))
+        case .notFound: return ("xmark.circle.fill", .secondary, L10n.tr("status.notFound"))
+        case .noPermission: return ("hand.raised.fill", .orange, L10n.tr("status.noPermission"))
+        case .exclusive: return ("lock.fill", .orange, L10n.tr("status.exclusive"))
+        case .error: return ("exclamationmark.triangle.fill", .red, L10n.tr("status.readFailed"))
         }
     }
 
@@ -71,10 +70,10 @@ struct StatusBar: View {
             Button {
                 Task { await model.refresh() }
             } label: {
-                Label("重新整理", systemImage: "arrow.clockwise")
+                Label(L10n.tr("refresh"), systemImage: "arrow.clockwise")
             }
             .disabled(model.busy)
-            .help(model.hasChanges ? "重新讀取滑鼠；如果滑鼠內容沒變，尚未套用的修改會保留" : "重新讀取滑鼠")
+            .help(model.hasChanges ? L10n.tr("refresh.helpKeepEdits") : L10n.tr("refresh.help"))
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
@@ -105,22 +104,22 @@ struct PermissionView: View {
     var body: some View {
         VStack(spacing: 16) {
             Image(systemName: "hand.raised").font(.system(size: 40)).foregroundStyle(.orange)
-            Text("需要「輸入監控」權限").font(.title2)
-            Text("G300s 的設定通道和滑鼠的鍵盤介面在同一個 USB 介面上，macOS 規定要有「輸入監控」權限才能讀寫。本 App 不會記錄你的鍵盤或滑鼠輸入。")
+            Text(L10n.tr("status.noPermission")).font(.title2)
+            Text(L10n.tr("permission.body"))
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: 480)
             VStack(alignment: .leading, spacing: 6) {
-                Text("1. 按下面的按鈕打開「系統設定 → 隱私權與安全性 → 輸入監控」")
-                Text("2. 把「G300s 設定」的開關打開（沒看到就按「＋」加入這個 App）")
-                Text("3. 回到這裡按「重新整理」；若仍無法讀取，請結束 App（⌘Q）再重新打開")
+                Text(L10n.tr("permission.step1"))
+                Text(L10n.tr("permission.step2"))
+                Text(L10n.tr("permission.step3"))
             }
             .frame(maxWidth: 480, alignment: .leading)
             HStack {
-                Button("打開系統設定") { model.openInputMonitoringSettings() }
+                Button(L10n.tr("permission.openSettings")) { model.openInputMonitoringSettings() }
                     .buttonStyle(.borderedProminent)
-                Button("重新整理") { Task { await model.refresh() } }
-                Button("結束 App") { NSApp.terminate(nil) }
+                Button(L10n.tr("refresh")) { Task { await model.refresh() } }
+                Button(L10n.tr("permission.quit")) { NSApp.terminate(nil) }
             }
         }
         .padding(40)
@@ -136,7 +135,7 @@ struct EditorView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Picker("設定檔", selection: $model.selectedProfile) {
+            Picker(L10n.tr("profile.picker"), selection: $model.selectedProfile) {
                 ForEach(1...G300s.profileCount, id: \.self) { n in
                     Text(label(n)).tag(n)
                 }
@@ -149,7 +148,7 @@ struct EditorView: View {
             ProfileSummary(profile: current)
 
             if !current.hasPlainLeftClick {
-                Label("這個設定檔現在沒有任何按鍵是「左鍵」。為了避免寫入後滑鼠無法點擊，必須至少留一顆按鍵設成左鍵才能套用。",
+                Label(L10n.tr("profile.noLeftClick"),
                       systemImage: "exclamationmark.octagon.fill")
                     .foregroundStyle(.red)
             }
@@ -184,8 +183,8 @@ struct EditorView: View {
     }
 
     private func label(_ n: Int) -> String {
-        var s = "設定檔 \(n)"
-        if model.activeProfile == n { s += "（使用中）" }
+        var s = L10n.tr("profile.name", n)
+        if model.activeProfile == n { s += L10n.tr("profile.activeSuffix") }
         if model.profileHasChanges(n) { s += " •" }
         return s
     }
@@ -196,7 +195,10 @@ struct ProfileSummary: View {
     @EnvironmentObject var model: AppModel
 
     static let ledColors: [Color] = [.clear, .red, .green, .yellow, .blue, Color(red: 1, green: 0, blue: 1), .cyan, .white]
-    static let ledNames = ["關閉", "紅", "綠", "黃", "藍", "洋紅", "青", "白"]
+    static var ledNames: [String] {
+        [L10n.tr("led.0"), L10n.tr("led.1"), L10n.tr("led.2"), L10n.tr("led.3"),
+         L10n.tr("led.4"), L10n.tr("led.5"), L10n.tr("led.6"), L10n.tr("led.7")]
+    }
 
     var body: some View {
         HStack(spacing: 20) {
@@ -205,27 +207,27 @@ struct ProfileSummary: View {
                     .fill(Self.ledColors[Int(profile.ledBits)])
                     .overlay(Circle().stroke(Color.secondary, lineWidth: 0.5))
                     .frame(width: 14, height: 14)
-                Text("LED：\(Self.ledNames[Int(profile.ledBits)])")
+                Text(L10n.tr("summary.led", Self.ledNames[Int(profile.ledBits)]))
             }
-            Text("回報率：" + (profile.reportRateHz.map { "\($0) Hz" } ?? "未知"))
+            Text(L10n.tr("summary.reportRate", profile.reportRateHz.map { "\($0) Hz" } ?? L10n.tr("common.unknown")))
             HStack(spacing: 4) {
-                Text("DPI：")
+                Text(L10n.tr("summary.dpi"))
                 ForEach(Array(profile.dpiLevels.enumerated()), id: \.offset) { i, d in
                     if i > 0 { Text("/").foregroundStyle(.secondary) }
                     Text("\(d.dpi)")
                         .fontWeight(d.isDefault ? .bold : .regular)
                         .underline(d.isDefault)
-                        .help(d.isDefault ? "預設檔位" : "")
+                        .help(d.isDefault ? L10n.tr("summary.dpiDefault") : "")
                 }
             }
-            Text("DPI Shift：" + (profile.shiftDisabled ? "停用" : "\(profile.shiftDPI)"))
+            Text(L10n.tr("summary.dpiShift", profile.shiftDisabled ? L10n.tr("action.disabled") : "\(profile.shiftDPI)"))
             if model.settingsChanged(profile: profile.number) {
-                Text("（備份值，尚未寫入）").foregroundStyle(.orange)
+                Text(L10n.tr("summary.fromBackup")).foregroundStyle(.orange)
             }
             Spacer()
-            Button("切換到此設定檔") { Task { await model.switchToSelectedProfile() } }
+            Button(L10n.tr("summary.switch")) { Task { await model.switchToSelectedProfile() } }
                 .disabled(model.busy || model.activeProfile == profile.number)
-                .help("讓滑鼠立即改用這個設定檔（不會改動內建記憶體）")
+                .help(L10n.tr("summary.switchHelp"))
         }
         .font(.callout)
         .padding(10)
@@ -265,20 +267,20 @@ struct BottomBar: View {
     var body: some View {
         VStack(alignment: .trailing, spacing: 6) {
             if !model.guardViolations.isEmpty {
-                Text("無法套用：設定檔 \(model.guardViolations.map(String.init).joined(separator: "、")) 沒有任何按鍵是「左鍵」。請先把某顆按鍵設成左鍵。")
+                Text(L10n.tr("bottom.cannotApply", L10n.list(model.guardViolations.map { L10n.tr("profile.name", $0) })))
                     .font(.caption)
                     .foregroundStyle(.red)
             }
             HStack {
-                Button("匯出備份…") { Task { await model.exportBackup() } }
-                    .help("把滑鼠目前的 3 個設定檔存成 JSON")
-                Button("從備份還原…") { model.loadBackup() }
-                    .help("載入備份檔到編輯畫面，確認後按「套用到滑鼠」才會寫入")
+                Button(L10n.tr("bottom.export")) { Task { await model.exportBackup() } }
+                    .help(L10n.tr("bottom.exportHelp"))
+                Button(L10n.tr("bottom.restore")) { model.loadBackup() }
+                    .help(L10n.tr("bottom.restoreHelp"))
                 Spacer()
-                Button("還原變更") { model.discardChanges() }
+                Button(L10n.tr("bottom.revert")) { model.discardChanges() }
                     .disabled(!model.hasChanges)
-                    .help("放棄尚未套用的修改")
-                Button("套用到滑鼠") { confirmApply = true }
+                    .help(L10n.tr("bottom.revertHelp"))
+                Button(L10n.tr("bottom.apply")) { confirmApply = true }
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.defaultAction)
                     .disabled(!model.hasChanges || !model.guardViolations.isEmpty)

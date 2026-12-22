@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build "G300s Config.app" (display name 「G300s 設定」) with SwiftPM and zip it
+# Build "G300s Config.app" (localized display name: en "G300s Config", zh-Hant "G300s 設定") with SwiftPM and zip it
 # for GitHub Releases. Output: build/G300s Config.app, build/G300s-Config-<ver>.zip
 #
 # Usage: scripts/build-app.sh [version]     (default version: 1.0.0)
@@ -9,7 +9,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 VERSION="${1:-1.0.0}"
 APP_NAME="G300s Config"
-DISPLAY_NAME="G300s 設定"
+DISPLAY_NAME="G300s Config"      # English / development region
+DISPLAY_NAME_ZH="G300s 設定"     # zh-Hant.lproj
 BUNDLE_ID="io.github.khmer-chi.g300s"
 EXE="G300sApp"
 BUILD_DIR="build"
@@ -28,7 +29,7 @@ BIN="$(swift build -c release ${ARCHS[@]+"${ARCHS[@]}"} --show-bin-path)/$EXE"
 
 echo "==> assembling $APP"
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/zh-Hant.lproj"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/en.lproj" "$APP/Contents/Resources/zh-Hant.lproj"
 cp "$BIN" "$APP/Contents/MacOS/$EXE"
 
 ICON_KEYS=""
@@ -48,8 +49,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleDevelopmentRegion</key><string>zh_TW</string>
-  <key>CFBundleLocalizations</key><array><string>zh-Hant</string></array>
+  <key>CFBundleDevelopmentRegion</key><string>en</string>
+  <key>CFBundleLocalizations</key><array><string>en</string><string>zh-Hant</string></array>
   <key>CFBundleExecutable</key><string>$EXE</string>
   <key>CFBundleIdentifier</key><string>$BUNDLE_ID</string>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
@@ -69,7 +70,11 @@ $ICON_KEYS
 </plist>
 PLIST
 plutil -lint "$APP/Contents/Info.plist" >/dev/null
+# UI strings are compiled into the binary (Sources/G300sCore/Strings.swift); the .lproj
+# folders localize the app name and tell macOS which languages the app supports.
 printf '"CFBundleDisplayName" = "%s";\n"CFBundleName" = "%s";\n' "$DISPLAY_NAME" "$DISPLAY_NAME" \
+  > "$APP/Contents/Resources/en.lproj/InfoPlist.strings"
+printf '"CFBundleDisplayName" = "%s";\n"CFBundleName" = "%s";\n' "$DISPLAY_NAME_ZH" "$DISPLAY_NAME_ZH" \
   > "$APP/Contents/Resources/zh-Hant.lproj/InfoPlist.strings"
 
 # Signing identity: a stable identity keeps the Input Monitoring permission across rebuilds

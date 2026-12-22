@@ -4,24 +4,9 @@ import Foundation
 import G300sCore
 import G300sHID
 
-let usage = """
-g300s — Logitech G300s 內建記憶體設定工具
-
-用法：
-  g300s read [--json]                      讀取 3 個設定檔與目前狀態（唯讀）
-  g300s backup <file>                      把 3 個設定檔的原始 bytes 存成 JSON
-  g300s set --profile N --button B --action A [--button B --action A ...] [--dry-run]
-                                           只改指定按鍵的 3 bytes（寫入前自動備份）
-  g300s restore <file> [--profile N] [--dry-run]
-                                           把備份寫回滑鼠（寫入後讀回驗證）
-  g300s switch-profile N                   切換目前設定檔（1–3）
-  g300s actions                            列出可用動作與按鍵名稱
-
-按鍵 B：left right middle G4 G5 G6 G7 G8 G9
-動作 A：left right middle back forward button4..button9
-       dpi-up dpi-down dpi-cycle profile-cycle dpi-shift dpi-default disabled
-       key:<組合鍵>  例如 key:cmd+c  key:cmd+shift+tab  key:f5  key:ctrl
-"""
+// CLI follows LANG / LC_ALL first, then the macOS language preference.
+L10n.language = L10n.detect(useEnvironment: true)
+let usage = L10n.tr("cli.usage")
 
 struct CLIError: Error, CustomStringConvertible {
     let description: String
@@ -36,35 +21,35 @@ func stderrPrint(_ s: String) {
 
 func describe(_ p: Profile, status: StatusReport?) -> String {
     var lines: [String] = []
-    let active = status?.activeProfile == p.number ? "  ← 目前使用中" : ""
-    lines.append(String(format: "設定檔 %d（report 0x%02X）%@", p.number, p.raw[0], active))
-    var led = "  LED 顏色：\(p.ledColorName)"
-    if p.ledUnknownBits != 0 { led += String(format: "（未知高位 0x%02x）", p.ledUnknownBits) }
+    let active = status?.activeProfile == p.number ? L10n.tr("cli.activeMarker") : ""
+    lines.append(L10n.tr("cli.profileHeader", p.number, p.raw[0], active))
+    var led = L10n.tr("cli.led", p.ledColorName)
+    if p.ledUnknownBits != 0 { led += L10n.tr("cli.ledUnknownBits", p.ledUnknownBits) }
     lines.append(led)
-    lines.append("  回報率：" + (p.reportRateHz.map { "\($0) Hz" } ?? String(format: "未知 (0x%02x)", p.raw[2])))
+    lines.append(L10n.tr("cli.reportRate", p.reportRateHz.map { "\($0) Hz" } ?? L10n.tr("cli.reportRateUnknown", p.raw[2])))
     let dpis = p.dpiLevels.enumerated().map { i, d -> String in
         var s = "\(d.dpi)"
         if d.isDefault { s += "*" }
         if d.unknownBits != 0 { s += String(format: "(?0x%02x)", d.unknownBits) }
         return s
     }
-    lines.append("  DPI 檔位：" + dpis.joined(separator: " / ") + "   （* = 預設）")
-    lines.append(String(format: "  DPI Shift：%@  (raw 0x%02x)",
-                        p.shiftDisabled ? "停用" : "\(p.shiftDPI) DPI", p.shiftRaw))
-    lines.append("  按鍵：")
+    lines.append(L10n.tr("cli.dpiLevels", dpis.joined(separator: " / ")))
+    lines.append(L10n.tr("cli.dpiShift",
+                        p.shiftDisabled ? L10n.tr("action.disabled") : "\(p.shiftDPI) DPI", p.shiftRaw))
+    lines.append(L10n.tr("cli.buttons"))
     for (i, b) in p.buttons.enumerated() {
         let name = G300s.buttonNames[i].padding(toLength: 7, withPad: " ", startingAt: 0)
         let act = b.actionName.padding(toLength: 18, withPad: " ", startingAt: 0)
         lines.append("    \(name) \(act) \(hexString(b.bytes, separator: " "))   \(b.humanDescription)")
     }
-    lines.append("  原始：" + hexString(p.raw, separator: " "))
+    lines.append(L10n.tr("cli.raw", hexString(p.raw, separator: " ")))
     return lines.joined(separator: "\n")
 }
 
 func describeStatus(_ s: StatusReport) -> String {
-    var t = "F0 狀態：\(hexString(s.raw, separator: " "))"
+    var t = L10n.tr("cli.status", hexString(s.raw, separator: " "))
     if let ap = s.activeProfile, let di = s.dpiIndex {
-        t += String(format: "  → 目前設定檔 %d、DPI 檔位 %d（byte1 高 4 bits = 0x%x）", ap, di + 1, s.profileNibble ?? 0)
+        t += L10n.tr("cli.statusDetail", ap, di + 1, s.profileNibble ?? 0)
     }
     return t
 }
@@ -117,7 +102,7 @@ func autoBackup(_ dev: G300sDevice, profiles: [Profile], status: StatusReport?) 
 
 func printDiff(old: Profile, new: Profile) {
     let offs = old.diffOffsets(new)
-    print("設定檔 \(old.number)：\(offs.count) 個 byte 會改變")
+    print(L10n.tr("cli.diffHeader", old.number, offs.count))
     for i in 0..<G300s.buttonCount {
         let o = old.button(i), n = new.button(i)
         if o != n {
@@ -128,23 +113,23 @@ func printDiff(old: Profile, new: Profile) {
     for off in others {
         print(String(format: "  byte %d: 0x%02x → 0x%02x", off, old.raw[off], new.raw[off]))
     }
-    print("  舊：" + hexString(old.raw, separator: " "))
-    print("  新：" + hexString(new.raw, separator: " "))
+    print(L10n.tr("cli.diffOld", hexString(old.raw, separator: " ")))
+    print(L10n.tr("cli.diffNew", hexString(new.raw, separator: " ")))
 }
 
 /// Writes each changed profile, waits, reads back and compares. Returns true if all verified.
 func writeAndVerify(_ dev: G300sDevice, changes: [(old: Profile, new: Profile)]) throws -> Bool {
     var ok = true
     for (_, new) in changes {
-        print("寫入設定檔 \(new.number)…")
+        print(L10n.tr("cli.writing", new.number))
         let r = try dev.writeAndVerify(new)
         if r.ok {
-            print("  ✓ 讀回一致")
+            print(L10n.tr("cli.verified"))
         } else {
             ok = false
-            print("  ✗ 讀回不一致！差異位置：\(r.mismatchOffsets)")
-            print("    預期：" + hexString(new.raw, separator: " "))
-            print("    讀回：" + hexString(r.readBack.raw, separator: " "))
+            print(L10n.tr("cli.mismatch", "\(r.mismatchOffsets)"))
+            print(L10n.tr("cli.expected", hexString(new.raw, separator: " ")))
+            print(L10n.tr("cli.readBack", hexString(r.readBack.raw, separator: " ")))
         }
     }
     return ok
@@ -165,7 +150,7 @@ struct Args {
                 if let eq = name.firstIndex(of: "=") {
                     options.append((String(name[..<eq]), String(name[name.index(after: eq)...])))
                 } else if valueOptions.contains(name) {
-                    guard let v = it.next() else { throw CLIError("--\(name) 需要一個值") }
+                    guard let v = it.next() else { throw CLIError(L10n.tr("cli.needsValue", name)) }
                     options.append((name, v))
                 } else {
                     flags.insert(name)
@@ -181,7 +166,7 @@ struct Args {
 }
 
 func parseProfileNumber(_ s: String?) throws -> Int {
-    guard let s, let n = Int(s), (1...3).contains(n) else { throw CLIError("設定檔編號必須是 1、2 或 3") }
+    guard let s, let n = Int(s), (1...3).contains(n) else { throw CLIError(L10n.tr("cli.badProfile")) }
     return n
 }
 
@@ -195,7 +180,7 @@ func cmdRead(_ args: Args) throws {
         print(try jsonRead(device: dev.productName, status: status, profiles: profiles))
         return
     }
-    print("裝置：\(dev.productName)（046d:c246）")
+    print(L10n.tr("cli.device", dev.productName))
     print(describeStatus(status))
     for p in profiles {
         print("")
@@ -204,25 +189,25 @@ func cmdRead(_ args: Args) throws {
 }
 
 func cmdBackup(_ args: Args) throws {
-    guard let path = args.positional.first else { throw CLIError("用法：g300s backup <file>") }
+    guard let path = args.positional.first else { throw CLIError(L10n.tr("cli.backupUsage")) }
     let dev = try G300sDevice.find()
     let status = try dev.readStatus()
     let profiles = try dev.readAllProfiles()
     let url = URL(fileURLWithPath: (path as NSString).expandingTildeInPath)
     try saveBackup(dev, profiles: profiles, status: status, to: url)
-    print("已備份 3 個設定檔到 \(url.path)")
+    print(L10n.tr("cli.backedUp", url.path))
 }
 
 func cmdSet(_ args: Args) throws {
     let n = try parseProfileNumber(args.value("profile"))
     let buttons = args.values("button"), actions = args.values("action")
     guard !buttons.isEmpty, buttons.count == actions.count else {
-        throw CLIError("需要成對的 --button 與 --action（例如 --button G4 --action left）")
+        throw CLIError(L10n.tr("cli.setPairs"))
     }
     var edits: [(Int, ButtonBinding)] = []
     for (b, a) in zip(buttons, actions) {
         guard let idx = G300s.buttonIndex(named: b) else {
-            throw CLIError("不認得的按鍵 '\(b)'，可用：left right middle G4 G5 G6 G7 G8 G9")
+            throw CLIError(L10n.tr("cli.unknownButton", b))
         }
         edits.append((idx, try ButtonBinding.parse(action: a)))
     }
@@ -235,33 +220,33 @@ func cmdSet(_ args: Args) throws {
     for (idx, b) in edits { new = new.settingButton(idx, to: b) }
 
     if new == old {
-        print("設定檔 \(n) 已經是這個設定，不用寫入。")
+        print(L10n.tr("cli.alreadySet", n))
         return
     }
     printDiff(old: old, new: new)
     try validateForWrite(new)
 
     if args.flags.contains("dry-run") {
-        print("（--dry-run：沒有寫入滑鼠）")
+        print(L10n.tr("cli.dryRun"))
         return
     }
     let backup = try autoBackup(dev, profiles: profiles, status: status)
-    print("已自動備份目前設定到 \(backup.path)")
+    print(L10n.tr("cli.autoBackup", backup.path))
     let ok = try writeAndVerify(dev, changes: [(old, new)])
     if !ok {
-        throw CLIError("寫入後讀回不一致。可用 g300s restore \(backup.path) 還原。")
+        throw CLIError(L10n.tr("cli.mismatchRestore", backup.path))
     }
 }
 
 func cmdRestore(_ args: Args) throws {
-    guard let path = args.positional.first else { throw CLIError("用法：g300s restore <file> [--profile N] [--dry-run]") }
+    guard let path = args.positional.first else { throw CLIError(L10n.tr("cli.restoreUsage")) }
     let url = URL(fileURLWithPath: (path as NSString).expandingTildeInPath)
     let backup = try BackupFile.decode(try Data(contentsOf: url))
     var targets = try backup.decodedProfiles()
     if let only = args.value("profile") {
         let n = try parseProfileNumber(only)
         targets = targets.filter { $0.number == n }
-        guard !targets.isEmpty else { throw CLIError("備份檔裡沒有設定檔 \(n)") }
+        guard !targets.isEmpty else { throw CLIError(L10n.tr("cli.backupMissingProfile", n)) }
     }
     for t in targets { try validateForWrite(t) }
 
@@ -272,20 +257,20 @@ func cmdRestore(_ args: Args) throws {
         let c = current[t.number - 1]
         return c == t ? nil : (c, t)
     }
-    print("備份檔：\(url.path)（建立於 \(backup.created)）")
+    print(L10n.tr("cli.backupFile", url.path, backup.created))
     if changes.isEmpty {
-        print("滑鼠目前內容已與備份相同，不用寫入。")
+        print(L10n.tr("cli.backupSame"))
         return
     }
     for c in changes { printDiff(old: c.old, new: c.new) }
     if args.flags.contains("dry-run") {
-        print("（--dry-run：沒有寫入滑鼠）")
+        print(L10n.tr("cli.dryRun"))
         return
     }
     let auto = try autoBackup(dev, profiles: current, status: status)
-    print("已自動備份目前設定到 \(auto.path)")
+    print(L10n.tr("cli.autoBackup", auto.path))
     if !(try writeAndVerify(dev, changes: changes)) {
-        throw CLIError("寫入後讀回不一致。")
+        throw CLIError(L10n.tr("cli.mismatchShort"))
     }
 }
 
@@ -295,16 +280,16 @@ func cmdSwitch(_ args: Args) throws {
     let s = try dev.switchProfile(n)
     print(describeStatus(s))
     if s.activeProfile != n {
-        throw CLIError("切換後 F0 顯示的設定檔不是 \(n)，請以滑鼠燈號確認。")
+        throw CLIError(L10n.tr("cli.switchMismatch", n))
     }
-    print("已切換到設定檔 \(n)")
+    print(L10n.tr("cli.switched", n))
 }
 
 func cmdActions() {
     print(usage)
-    print("\n修飾鍵：ctrl shift alt/opt cmd，右側版本 rctrl rshift ralt rcmd")
-    print("一般鍵：" + HIDKeys.keyTable.map { $0.name }.joined(separator: " "))
-    print("也可用 0xNN 直接指定 HID usage。")
+    print("\n" + L10n.tr("cli.modifiers"))
+    print(L10n.tr("cli.keys", HIDKeys.keyTable.map { $0.name }.joined(separator: " ")))
+    print(L10n.tr("cli.hexUsage"))
 }
 
 // MARK: - Main
@@ -323,11 +308,11 @@ do {
     case "actions": cmdActions()
     case "-h", "--help", "help": print(usage)
     default:
-        stderrPrint("不認得的指令 '\(argv[1])'\n")
+        stderrPrint(L10n.tr("cli.unknownCommand", argv[1]))
         print(usage)
         exit(1)
     }
 } catch {
-    stderrPrint("錯誤：\(error)")
+    stderrPrint(L10n.tr("cli.error", "\(error)"))
     exit(1)
 }

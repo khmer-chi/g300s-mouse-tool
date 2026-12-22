@@ -33,31 +33,32 @@ enum ActionKind: Hashable {
         }
     }
 
-    static let groups: [[(ActionKind, String)]] = [
-        [(.simple(1), "左鍵"), (.simple(2), "右鍵"), (.simple(3), "中鍵")],
-        [(.simple(4), "上一頁（滑鼠鍵 4）"), (.simple(5), "下一頁（滑鼠鍵 5）"),
-         (.simple(6), "滑鼠鍵 6"), (.simple(7), "滑鼠鍵 7"), (.simple(8), "滑鼠鍵 8"), (.simple(9), "滑鼠鍵 9")],
-        [(.simple(0x0A), "DPI 上調"), (.simple(0x0B), "DPI 下調"), (.simple(0x0C), "DPI 循環"),
-         (.simple(0x0E), "DPI Shift（按住）"), (.simple(0x0F), "回到預設 DPI")],
-        [(.simple(0x0D), "切換設定檔")],
-        [(.keyboard, "鍵盤快捷鍵…"), (.disabled, "停用")],
-    ]
+    static var groups: [[(ActionKind, String)]] {
+        [
+            [(.simple(1), L10n.tr("action.left")), (.simple(2), L10n.tr("action.right")), (.simple(3), L10n.tr("action.middle"))],
+            [(.simple(4), L10n.tr("action.back")), (.simple(5), L10n.tr("action.forward"))]
+                + (6...9).map { n -> (ActionKind, String) in (.simple(UInt8(n)), L10n.tr("action.button", n)) },
+            [(.simple(0x0A), L10n.tr("action.dpiUp")), (.simple(0x0B), L10n.tr("action.dpiDown")), (.simple(0x0C), L10n.tr("action.dpiCycle")),
+             (.simple(0x0E), L10n.tr("action.dpiShift")), (.simple(0x0F), L10n.tr("action.dpiDefault"))],
+            [(.simple(0x0D), L10n.tr("action.profileCycle"))],
+            [(.keyboard, L10n.tr("action.keyboard")), (.disabled, L10n.tr("action.disabled"))],
+        ]
+    }
 }
 
 enum ButtonInfo {
-    static let titles = ["左鍵", "右鍵", "中鍵", "G4", "G5", "G6", "G7", "G8", "G9"]
-    static let shortTitles = ["左", "右", "中", "G4", "G5", "G6", "G7", "G8", "G9"]
-    static let locations = [
-        "主按鍵左邊",
-        "主按鍵右邊",
-        "按下滾輪",
-        "左鍵外側，後面那顆（靠手掌）",
-        "左鍵外側，前面那顆（靠線）",
-        "右鍵外側，後面那顆",
-        "右鍵外側，前面那顆",
-        "滾輪後方，後面那顆",
-        "滾輪後方，前面那顆（緊貼滾輪）",
-    ]
+    static var titles: [String] {
+        [L10n.tr("button.left"), L10n.tr("button.right"), L10n.tr("button.middle"), "G4", "G5", "G6", "G7", "G8", "G9"]
+    }
+    static var shortTitles: [String] {
+        [L10n.tr("button.left.short"), L10n.tr("button.right.short"), L10n.tr("button.middle.short"),
+         "G4", "G5", "G6", "G7", "G8", "G9"]
+    }
+    static var locations: [String] {
+        [L10n.tr("location.left"), L10n.tr("location.right"), L10n.tr("location.middle"),
+         L10n.tr("location.G4"), L10n.tr("location.G5"), L10n.tr("location.G6"),
+         L10n.tr("location.G7"), L10n.tr("location.G8"), L10n.tr("location.G9")]
+    }
 }
 
 enum Modifiers {
@@ -75,15 +76,15 @@ enum Modifiers {
 }
 
 enum KeyNames {
-    static let special: [String: String] = [
+    static var special: [String: String] { [
         "enter": "Return ↩", "esc": "Esc", "backspace": "Delete ⌫", "delete": "Forward Delete ⌦",
-        "tab": "Tab ⇥", "space": "空白鍵", "left": "←", "right": "→", "up": "↑", "down": "↓",
+        "tab": "Tab ⇥", "space": L10n.tr("key.space"), "left": "←", "right": "→", "up": "↑", "down": "↓",
         "home": "Home", "end": "End", "pageup": "Page Up", "pagedown": "Page Down",
         "minus": "-", "equal": "=", "lbracket": "[", "rbracket": "]", "backslash": "\\",
         "semicolon": ";", "quote": "'", "grave": "`", "comma": ",", "period": ".", "slash": "/",
         "capslock": "Caps Lock", "printscreen": "Print Screen", "scrolllock": "Scroll Lock",
-        "pause": "Pause", "insert": "Insert", "mute": "靜音", "volumeup": "音量 +", "volumedown": "音量 −",
-    ]
+        "pause": "Pause", "insert": "Insert", "mute": L10n.tr("key.mute"), "volumeup": L10n.tr("key.volumeUp"), "volumedown": L10n.tr("key.volumeDown"),
+    ] }
 
     static func display(_ usage: UInt8) -> String {
         let n = HIDKeys.name(for: usage)
@@ -91,10 +92,10 @@ enum KeyNames {
         return n.uppercased()
     }
 
-    /// Short text for a whole binding, e.g. "⌘C", "停用", "左鍵".
+    /// Short text for a whole binding, e.g. "⌘C", "Disabled", "Left Click".
     static func describe(_ b: ButtonBinding) -> String {
         switch ActionKind(b) {
-        case .disabled: return "停用"
+        case .disabled: return L10n.tr("action.disabled")
         case .keyboard:
             return Modifiers.symbols(b.modifier) + (b.key != 0 ? display(b.key) : "")
         case .simple(let c):

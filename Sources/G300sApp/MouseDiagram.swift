@@ -85,7 +85,7 @@ struct MouseDiagramView: View {
                     }
                 }
             }
-            .accessibilityLabel("G300s 按鍵位置圖")
+            .accessibilityLabel(L10n.tr("diagram.accessibility"))
     }
 
     private func hotspot(_ i: Int) -> some View {
@@ -106,6 +106,6 @@ struct MouseDiagramView: View {
                 .shadow(radius: 1)
         }
         .buttonStyle(.plain)
-        .help("\(ButtonInfo.titles[i])：\(ButtonInfo.locations[i])")
+        .help(L10n.tr("diagram.help", ButtonInfo.titles[i], ButtonInfo.locations[i]))
     }
 }

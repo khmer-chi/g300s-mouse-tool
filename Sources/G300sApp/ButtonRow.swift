@@ -29,14 +29,14 @@ struct ButtonRow: View {
                 Text(ButtonInfo.titles[index]).font(.headline)
                 Text(ButtonInfo.locations[index]).font(.caption).foregroundStyle(.secondary)
                 if changed {
-                    Text("已修改（原本：\(KeyNames.describe(original))）")
+                    Text(L10n.tr("row.changed", KeyNames.describe(original)))
                         .font(.caption)
                         .foregroundStyle(.orange)
                 }
             }
             .frame(width: 170, alignment: .leading)
 
-            Picker("動作", selection: kindBinding) {
+            Picker(L10n.tr("row.action"), selection: kindBinding) {
                 ForEach(Array(ActionKind.groups.enumerated()), id: \.offset) { gi, group in
                     if gi > 0 { Divider() }
                     ForEach(group, id: \.0) { kind, title in
@@ -45,7 +45,7 @@ struct ButtonRow: View {
                 }
                 if ActionKind(current) == .custom || ActionKind(original) == .custom {
                     Divider()
-                    Text("其他（保留原值）：\(original.humanDescription)").tag(ActionKind.custom)
+                    Text(L10n.tr("row.custom", original.humanDescription)).tag(ActionKind.custom)
                 }
             }
             .labelsHidden()
@@ -104,11 +104,11 @@ struct KeyboardEditor: View {
                 .help(m.name)
             }
 
-            Picker("按鍵", selection: Binding(
+            Picker(L10n.tr("keyEditor.key"), selection: Binding(
                 get: { current.key },
                 set: { update(key: $0) })
             ) {
-                Text("（只按修飾鍵）").tag(UInt8(0))
+                Text(L10n.tr("keyEditor.modifiersOnly")).tag(UInt8(0))
                 Divider()
                 ForEach(HIDKeys.keyTable, id: \.usage) { k in
                     Text(KeyNames.display(k.usage)).tag(k.usage)
@@ -124,11 +124,11 @@ struct KeyboardEditor: View {
                 model.selectedButton = index
                 model.toggleRecording(button: index)
             } label: {
-                Label(recording ? "請按下快捷鍵…" : "錄製", systemImage: recording ? "record.circle.fill" : "record.circle")
+                Label(recording ? L10n.tr("keyEditor.recording") : L10n.tr("keyEditor.record"), systemImage: recording ? "record.circle.fill" : "record.circle")
                     .foregroundStyle(recording ? Color.red : Color.primary)
             }
             .fixedSize()
-            .help(recording ? "按下想要的組合鍵（例如 ⌘C）；再按一次這個按鈕取消" : "按一下後直接在鍵盤按下組合鍵")
+            .help(recording ? L10n.tr("keyEditor.recordingHelp") : L10n.tr("keyEditor.recordHelp"))
         }
     }
 }
