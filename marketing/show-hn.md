@@ -23,4 +23,4 @@ A few things I ran into:
 - Every write is preceded by a JSON backup and followed by a read-back comparison, and a profile with no left-click button is rejected so you can't brick your clicking.
 - Unknown bits in the LED/DPI bytes are preserved as-is.
 
-It's MIT licensed, notarized, universal. The UI is currently Traditional Chinese only; the CLI action names are English. Feedback welcome, especially from anyone with a G300 (non-s) to confirm it behaves the same.
+It's MIT licensed, notarized, universal. The UI and CLI are in English and Traditional Chinese, following the system language. Feedback welcome, especially from anyone with a G300 (non-s) to confirm it behaves the same.

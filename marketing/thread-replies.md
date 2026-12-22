@@ -6,7 +6,7 @@
 
 > Logitech Gaming Software was the only official tool for the G300/G300s. It doesn't run natively on Apple Silicon, Logitech has pulled the downloads, and G HUB doesn't list this mouse as supported. The good part is the G300s stores its mappings in onboard memory, so you only need to write them once from any machine and they stick (even on a Mac with no software installed).
 >
-> Options: configure it once on a Windows PC with LGS if you still have an installer, or use an open-source tool. On macOS I wrote one for exactly this: https://github.com/khmer-chi/g300s-mouse-tool (free, MIT, notarized, Apple Silicon + Intel; it needs Input Monitoring permission; the UI is Chinese for now but the README is in English). Disclosure: I'm the author. On Linux, ratslap or libratbag/Piper do the same.
+> Options: configure it once on a Windows PC with LGS if you still have an installer, or use an open-source tool. On macOS I wrote one for exactly this: https://github.com/khmer-chi/g300s-mouse-tool (free, MIT, notarized, Apple Silicon + Intel; it needs Input Monitoring permission). Disclosure: I'm the author. On Linux, ratslap or libratbag/Piper do the same.
 
 ## 英文：「側鍵在 Mac 上送出 Ctrl+C／不能用」
 

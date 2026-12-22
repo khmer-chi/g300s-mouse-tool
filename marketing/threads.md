@@ -1,6 +1,6 @@
 # Threads 貼文草稿
 
-- 附圖：docs/screenshot.png。
+- 附圖：docs/screenshot-zh.png（中文介面）。
 - 第一則短，細節放在自己回覆的串文裡。
 
 ---

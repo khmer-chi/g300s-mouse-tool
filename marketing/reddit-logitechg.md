@@ -19,7 +19,7 @@ I made a small Mac app + command-line tool that writes directly to the mouse's o
 - Backs up the current profiles before writing and verifies after
 - macOS 13+, Apple Silicon and Intel, notarized, MIT licensed, no telemetry
 
-Limitations: UI is in Traditional Chinese for now (English steps in the README), LED/DPI values are read-only so far.
+Limitations: LED/DPI values are read-only so far. The UI is in English and Traditional Chinese (follows your macOS language).
 
 https://github.com/khmer-chi/g300s-mouse-tool
 
